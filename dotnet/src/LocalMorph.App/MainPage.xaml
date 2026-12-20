@@ -124,15 +124,25 @@
                         <Setter Property="Opacity" Value="0.55" />
                     </DataTrigger>
                 </Border.Triggers>
+                <FlyoutBase.ContextFlyout>
+                    <MenuFlyout>
+                        <MenuFlyoutItem Text="Rename saved preset…" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.RenameSavedPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding IsSaved}" />
+                        <MenuFlyoutItem Text="Replace with a successful conversion…" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.ReplaceSavedPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding IsSaved}" />
+                        <MenuFlyoutItem Text="Remove saved preset" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.RemoveSavedPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding IsSaved}" />
+                    </MenuFlyout>
+                </FlyoutBase.ContextFlyout>
                 <Grid>
                     <!-- Full-card, focusable button carries the action for keyboard, switch access, and UIA. -->
                     <Button BackgroundColor="Transparent" BorderWidth="0" CornerRadius="8" Padding="0" Margin="-12,-10"
                             Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=ApplyPresetCommand}" CommandParameter="{Binding .}"
                             SemanticProperties.Description="{Binding Name, StringFormat='Apply preset {0}'}" SemanticProperties.Hint="{Binding Description}" AutomationId="PresetButton" />
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="4" InputTransparent="True" CascadeInputTransparent="True">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <Label Style="{StaticResource IconAccent}" Text="{Binding Icon}" FontSize="18" />
                         <Label Grid.Column="1" Text="{Binding Name}" Style="{StaticResource BodyStrong}" LineBreakMode="TailTruncation" MaxLines="1" VerticalOptions="Center" />
+                        <Border Grid.Column="2" Style="{StaticResource Pill}" Padding="6,1" IsVisible="{Binding IsSaved}" VerticalOptions="Center">
+                            <Label Text="SAVED" FontSize="9" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource AccentTextLight}, Dark={StaticResource AccentTextDark}}" />
+                        </Border>
                     </Grid>
                     <Label Grid.Row="1" Text="{Binding FormatLabel}" Style="{StaticResource Eyebrow}" LineBreakMode="TailTruncation" MaxLines="1" TextColor="{AppThemeBinding Light={StaticResource AccentTextLight}, Dark={StaticResource AccentTextDark}}" />
                     <Label Grid.Row="2" Text="{Binding Description}" Style="{StaticResource Muted}" FontSize="11" LineBreakMode="TailTruncation" MaxLines="2" />
@@ -182,8 +192,6 @@
                         <MenuFlyoutItem Text="Copy all result paths" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.CopyHistoryOutputsCommand}" CommandParameter="{Binding .}" />
                         <MenuFlyoutItem Text="Copy original paths" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.CopyHistorySourcesCommand}" CommandParameter="{Binding .}" />
                         <MenuFlyoutSeparator />
-                        <MenuFlyoutItem Text="Save my preset…" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.SaveHistoryPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding CanSavePreset}" />
-                        <MenuFlyoutItem Text="Replace saved preset…" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.ReplaceHistoryPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding CanSavePreset}" />
                         <MenuFlyoutItem Text="Load original operation again" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.ReconvertFromHistoryCommand}" CommandParameter="{Binding .}" />
                         <MenuFlyoutItem Text="Remove history entry (keep files)" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.RemoveHistoryEntryCommand}" CommandParameter="{Binding .}" />
                     </MenuFlyout>
@@ -565,7 +573,7 @@
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                 <Label Style="{StaticResource IconAccent}" Text="{x:Static local:Icons.Sparkle}" FontSize="16" />
                                 <Label Grid.Column="1" Text="Quick presets" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                                <Button Grid.Column="2" Text="Manage saved" Style="{StaticResource GhostButton}" Command="{Binding ManageSavedPresetsCommand}" AutomationId="ManageSavedPresets" />
+                                <Label Grid.Column="2" Text="Right-click a saved preset to manage it" Style="{StaticResource Muted}" FontSize="11" VerticalOptions="Center" HorizontalTextAlignment="End" />
                             </Grid>
                             <CollectionView ItemsSource="{Binding PresetOptions}" ItemTemplate="{StaticResource PresetTemplate}" HeightRequest="{OnPlatform Default=100, MacCatalyst=112}" HorizontalScrollBarVisibility="Always" SelectionMode="None" AutomationId="PresetList">
                                 <CollectionView.ItemsLayout>

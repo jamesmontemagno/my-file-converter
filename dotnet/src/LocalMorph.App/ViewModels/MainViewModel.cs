@@ -1945,24 +1945,17 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ReplaceHistoryPresetAsync(HistoryEntry entry)
+    private async Task RenameSavedPresetAsync(PresetOption option)
     {
-        if (entry.State != JobState.Completed || entry.Options is null)
-        {
-            ReportError("Only successful conversions with saved settings can replace a preset.");
-            return;
-        }
-        var saved = service.SavedPresets.Presets;
-        if (saved.Count == 0) { ReportError("Save a preset before replacing one."); return; }
-        var name = await Shell.Current.DisplayActionSheetAsync("Replace which saved preset?", "Cancel", null, saved.Select(p => $"Preset: {p.Name}").ToArray());
-        var preset = saved.FirstOrDefault(p => $"Preset: {p.Name}" == name);
-        if (preset is null || !await Shell.Current.DisplayAlertAsync("Replace preset?",
-            $"Replace “{preset.Name}” with the format and reusable options from this conversion?", "Replace", "Cancel")) return;
+        if (!option.IsSaved) return;
+        var name = await Shell.Current.DisplayPromptAsync("Rename saved preset", "Choose a unique name.",
+            "Rename", "Cancel", initialValue: option.Name);
+        if (name is null) return;
         try
         {
-            service.SavedPresets.Replace(preset.Id, entry);
+            service.SavedPresets.Rename(option.Preset.Id, name);
             RefreshFormats();
-            ShowToast($"Preset replaced: {preset.Name}");
+            ShowToast($"Preset renamed: {name.Trim()}");
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -1971,30 +1964,46 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ManageSavedPresetsAsync()
+    private async Task RemoveSavedPresetAsync(PresetOption option)
     {
-        var saved = service.SavedPresets.Presets;
-        if (saved.Count == 0) { ReportError("Save a preset from a successful conversion in History."); return; }
-        var name = await Shell.Current.DisplayActionSheetAsync("Manage saved presets", "Cancel", null, saved.Select(p => $"Preset: {p.Name}").ToArray());
-        var preset = saved.FirstOrDefault(p => $"Preset: {p.Name}" == name);
-        if (preset is null) return;
-        var action = await Shell.Current.DisplayActionSheetAsync(preset.Name, "Cancel", null, "Rename", "Remove");
+        if (!option.IsSaved || !await Shell.Current.DisplayAlertAsync("Remove saved preset?",
+            $"Remove “{option.Name}”? Your files and conversion history are unchanged.", "Remove", "Cancel")) return;
         try
         {
-            if (action == "Rename")
-            {
-                var renamed = await Shell.Current.DisplayPromptAsync("Rename preset", "Choose a unique name.", "Rename", "Cancel", initialValue: preset.Name);
-                if (renamed is null) return;
-                service.SavedPresets.Rename(preset.Id, renamed);
-            }
-            else if (action == "Remove")
-            {
-                if (!await Shell.Current.DisplayAlertAsync("Remove preset?", $"Remove “{preset.Name}”? Your files and history are unchanged.", "Remove", "Cancel")) return;
-                service.SavedPresets.Remove(preset.Id);
-            }
-            else return;
+            service.SavedPresets.Remove(option.Preset.Id);
             RefreshFormats();
-            ShowToast("Saved presets updated.");
+            ShowToast($"Preset removed: {option.Name}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ReportError(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReplaceSavedPresetAsync(PresetOption option)
+    {
+        if (!option.IsSaved) return;
+        var entries = History.Where(entry => entry.CanSavePreset).Take(20).ToArray();
+        if (entries.Length == 0)
+        {
+            ReportError("Complete a conversion successfully before replacing a saved preset.");
+            return;
+        }
+        var labels = entries.Select((entry, index) => $"{index + 1}. {entry.OutputName} · {entry.FormatName}").ToArray();
+        var selected = await Shell.Current.DisplayActionSheetAsync($"Replace “{option.Name}” with which conversion?",
+            "Cancel", null, labels);
+        var index = Array.IndexOf(labels, selected);
+        if (index < 0) return;
+        var entry = entries[index];
+        if (!await Shell.Current.DisplayAlertAsync("Replace saved preset?",
+            $"Replace “{option.Name}” with reusable format and options from “{entry.OutputName}”? Paths, trims, and track selections won't be copied.",
+            "Replace", "Cancel")) return;
+        try
+        {
+            service.SavedPresets.Replace(option.Preset.Id, entry);
+            RefreshFormats();
+            ShowToast($"Preset replaced: {option.Name}");
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
         {
