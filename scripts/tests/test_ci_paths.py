@@ -48,7 +48,7 @@ class CiPathTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual({"distribution", "windows", "mac"}, self.selected(path))
 
-    def test_core_and_shared_build_changes_keep_all_dependent_coverage(self):
+    def test_main_pushes_keep_all_dependent_coverage_for_core_and_shared_build_changes(self):
         for path in ("dotnet/src/LocalMorph.Core/Jobs/ConversionRunner.cs",
                      "dotnet/src/LocalMorph.Core/Support/FeedbackIssue.cs",
                      "dotnet/src/LocalMorph.Core/LocalMorph.Core.csproj",
@@ -56,6 +56,30 @@ class CiPathTests(unittest.TestCase):
                      "scripts/ci_paths.py", ".github/workflows/bridge-ci.yml"):
             with self.subTest(path=path):
                 self.assertEqual({"distribution", "bridge", "core", "windows", "mac"}, self.selected(path))
+
+    def test_desktop_pipeline_pr_skips_bridge_unless_shared_or_bridge_inputs_change(self):
+        desktop = ["dotnet/src/LocalMorph.App/MainPage.xaml",
+                   "dotnet/src/LocalMorph.Core/Engines/FfmpegEngine.cs",
+                   "dotnet/src/LocalMorph.Core/Formats/SavedPresets.cs",
+                   "dotnet/src/LocalMorph.Core/Jobs/BatchPreflight.cs",
+                   "dotnet/tests/LocalMorph.Core.Tests/SavedPresetTests.cs",
+                   "scripts/ci_paths.py", ".github/workflows/bridge-ci.yml"]
+        self.assertEqual(dict(distribution=True, bridge=False, core=True, windows=True, mac=True),
+                         affected(desktop, pull_request=True))
+        for path in ("dotnet/src/LocalMorph.Core/Ffmpeg.cs", "dotnet/src/LocalMorph.Core/Contracts.cs",
+                     "dotnet/src/LocalMorph.Core/LocalMorph.Core.csproj", "dotnet/Directory.Build.props",
+                     "dotnet/src/LocalMorph.Bridge/Jobs.cs", "dotnet/tests/LocalMorph.Bridge.Tests/BridgeTests.cs"):
+            with self.subTest(path=path):
+                self.assertTrue(affected([path, *desktop], pull_request=True)["bridge"])
+                self.assertTrue(affected([*desktop, path], pull_request=True)["bridge"])
+
+    def test_mac_isolates_pinned_sdk_before_installing_workload(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/bridge-ci.yml").read_text()
+        mac = workflow.split("\n  desktop-app-mac:", 1)[1]
+        self.assertLess(mac.index("DOTNET_INSTALL_DIR=$RUNNER_TEMP/"), mac.index("actions/setup-dotnet@"))
+        self.assertLess(mac.index('test "$(dotnet --version)" = "10.0.401"'),
+                        mac.index("dotnet workload install maui-maccatalyst --version 10.0.401.1"))
 
     def test_shared_windows_cache_setup_runs_all_consuming_coverage(self):
         self.assertEqual({"distribution", "bridge", "core", "windows", "mac"},
@@ -148,11 +172,11 @@ class CiPathTests(unittest.TestCase):
             with patch.dict("os.environ", {"GITHUB_EVENT_NAME": "pull_request",
                                           "GITHUB_EVENT_PATH": str(event),
                                           "GITHUB_OUTPUT": str(output)}), \
-                    patch("ci_paths.changed_paths", return_value=["dotnet/src/LocalMorph.App/MainPage.xaml"]), \
+                    patch("ci_paths.changed_paths", return_value=["dotnet/src/LocalMorph.Core/Formats/SavedPresets.cs"]), \
                     patch("builtins.print") as summary:
                 main()
             outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
-        self.assertEqual({"distribution": "true", "bridge": "false", "core": "false",
+        self.assertEqual({"distribution": "true", "bridge": "false", "core": "true",
                           "windows": "true", "mac": "true"}, outputs)
         self.assertEqual({name: value == "true" for name, value in outputs.items()},
                          json.loads(summary.call_args.args[0]))

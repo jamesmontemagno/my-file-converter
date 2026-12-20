@@ -208,15 +208,17 @@ One-time setup (environments, secrets, Apple/Partner Center accounts):
 
 CI runs on pull requests targeting `main` and pushes to `main`, including merges.
 Feature-branch pushes do not trigger CI, avoiding duplicate push and pull-request runs.
-**Bridge CI** covers the .NET desktop app, shared Core library, and Bridge. It detects changed
+**Desktop CI** covers the .NET desktop app, shared Core library, and Bridge. It detects changed
 paths before selecting jobs; Markdown-only changes do not trigger desktop checks.
 
 - Shared desktop UI/app changes run Windows and Mac app validation and distribution guards,
   not the Bridge/Core test matrix.
 - Bridge source changes run Bridge tests and packaging; Core test changes run Core tests only.
   Changes to either test project run its own suite without rebuilding unrelated desktop apps.
-- Shared Core source or repository-wide .NET build configuration changes retain both test suites
-  and desktop-build coverage, because the app and Bridge depend on Core.
+- Pull requests changing desktop conversion code in Core's `Engines`, `Formats`, or `Jobs`
+  folders or the desktop CI workflow/router run Core tests and both desktop builds, without
+  testing or packing Bridge. Changes to shared Core contracts or .NET build configuration
+  still select both suites. Pushes to `main` retain full coverage for Core and CI changes.
 - Windows/Mac-specific app and packaging changes run the affected platform's validation.
   Release helpers, Store workflows, and retired installer/feed paths also select distribution guards.
 

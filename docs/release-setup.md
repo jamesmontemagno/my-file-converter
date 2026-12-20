@@ -86,7 +86,7 @@ immutable source provenance. CI retains that manifest and sources in `mac-source
 Existing sandbox, minimum-OS host, architecture, Store approval/signing and release validation
 still run; cache validation is not runtime or Store-certification evidence.
 
-Automatic **Bridge CI** keeps unsigned Release/Store-workspace/proof-workspace compilation,
+Automatic **Desktop CI** keeps unsigned Release/Store-workspace/proof-workspace compilation,
 generated architecture/minimum-OS/scene checks and the Store packaging guard. It does not
 build media, sign/launch apps or schedule a macOS 15 runtime runner. Run **Mac full media
 and sandbox proof** (`mac-proof.yml`) explicitly in Actions, selecting the branch/tag to
@@ -314,6 +314,8 @@ That workload contains Apple SDK **27.0.10722** and MAUI **10.0.110**. Apple app
 MAUI Controls 10.0.110; Windows and Android retain their existing package version.
 Update the three pins together in `bridge-ci.yml`, `mac-proof.yml` and the Mac Store workflow; an unversioned workload
 install can advance to a Mac Catalyst SDK that requires an Xcode version not yet on the runner.
+Desktop CI installs the Mac SDK under `RUNNER_TEMP` and verifies the selected executable and
+version before workload installation so other SDK manifests on the runner cannot conflict.
 The `desktop-app-mac` job uses GitHub's arm64 **`xcode-27`** runner on macOS 27, not
 `macos-26` with an unavailable Xcode selector. The runner became
 [generally available on October 15, 2026](https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/).

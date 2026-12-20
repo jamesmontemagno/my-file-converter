@@ -8,14 +8,19 @@ import re
 import subprocess
 
 
-def affected(paths):
+def affected(paths, *, pull_request=False):
     result = dict.fromkeys(("distribution", "bridge", "core", "windows", "mac"), False)
     for path in paths:
         if path.endswith(".md"):
             continue
         name = Path(path).name
-        if (path in {"scripts/ci_paths.py", ".github/workflows/bridge-ci.yml",
-                     "scripts/windows/Initialize-NuGetCache.ps1"}
+        # Bridge uses the contracts and FFmpeg helpers in Core's root, not the desktop pipeline.
+        if (path in {"scripts/ci_paths.py", ".github/workflows/bridge-ci.yml"}
+                or re.fullmatch(r"dotnet/src/LocalMorph\.Core/(Engines|Formats|Jobs)/.+\.cs", path)):
+            result.update(distribution=True, core=True, windows=True, mac=True)
+            if not pull_request:
+                result["bridge"] = True
+        elif (path == "scripts/windows/Initialize-NuGetCache.ps1"
                 or name in {"global.json", "NuGet.config", "nuget.config"}
                 or name.startswith("Directory.") and name.endswith((".props", ".targets"))
                 or path.startswith("dotnet/") and path.endswith((".sln", ".slnx"))):
@@ -75,7 +80,8 @@ def changed_paths(event_name, event):
 
 def main():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    result = affected(changed_paths(os.environ["GITHUB_EVENT_NAME"], event))
+    event_name = os.environ["GITHUB_EVENT_NAME"]
+    result = affected(changed_paths(event_name, event), pull_request=event_name == "pull_request")
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         for name, selected in result.items():
             output.write(f"{name}={str(selected).lower()}\n")
