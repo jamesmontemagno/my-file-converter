@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import index from '../index.html?raw';
 import App from './App';
 import { desktopDownloads } from './desktop-downloads';
 
@@ -12,6 +13,18 @@ function renderSite(hash: string, platform = '') {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('LocalMorph website', () => {
+  it('advertises only the desktop apps in the static page and search metadata', () => {
+    const apps = Array.from(index.matchAll(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/g),
+      match => JSON.parse(match[1]));
+    expect(apps).toHaveLength(2);
+    for (const { name, url } of Object.values(desktopDownloads)) {
+      expect(apps).toContainEqual(expect.objectContaining({
+        '@type': 'SoftwareApplication', name: `LocalMorph for ${name}`, installUrl: url,
+      }));
+    }
+    expect(index).not.toMatch(/#\/app|webmanifest|browser|bridge/i);
+  });
+
   it.each(['', '#downloads', '#/app'])('shows both stores and setup details at %j', hash => {
     const html = renderSite(hash);
     for (const app of Object.values(desktopDownloads)) {

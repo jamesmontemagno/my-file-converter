@@ -38,7 +38,9 @@ function AppPreview({ initialPlatform }: { initialPlatform: DesktopPlatform }) {
 
   return (
     <figure className="preview">
-      <img src={screenshot} alt={`LocalMorph for ${name} showing a file queue, coastal preview and output settings`} />
+      <a href={screenshot} target="_blank" rel="noreferrer" aria-label={`Open full-size LocalMorph for ${name} screenshot`}>
+        <img src={screenshot} alt={`LocalMorph for ${name} showing a file queue, coastal preview and output settings`} />
+      </a>
       <figcaption role="group" aria-label="Preview the desktop apps">
         {platforms.map(platform => (
           <button key={platform} aria-pressed={selected === platform} onClick={() => setSelected(platform)}>
@@ -109,6 +111,11 @@ function LandingPage() {
           <div className="stores">
             {storeOrder.map(key => <StoreLink key={key} platform={key} />)}
           </div>
+          {platform && (
+            <small className="setup-note">
+              {desktopDownloads[platform].requirements} {desktopDownloads[platform].setup}
+            </small>
+          )}
           <div className="hero-links">
             <a href="#demo">
               <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
@@ -220,6 +227,7 @@ export default function App() {
       section.scrollIntoView();
     } else {
       window.scrollTo(0, 0);
+      if (page !== home) document.querySelector('main')?.focus({ preventScroll: true });
     }
   }, [hash, page, title, description]);
 
@@ -233,7 +241,7 @@ export default function App() {
           <a className="action" href="#downloads">Download <span aria-hidden="true">↓</span></a>
         </nav>
       </header>
-      <main><Page /></main>
+      <main tabIndex={-1}><Page /></main>
       <footer>
         <a className="brand" href="#"><LogoIcon size={28} /> LocalMorph</a>
         <nav aria-label="Footer">

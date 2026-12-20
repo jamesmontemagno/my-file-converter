@@ -1,4 +1,4 @@
-# ---------- Node / Vite (website + PWA) ----------
+# ---------- Node / Vite (website) ----------
 node_modules/
 dist/
 dist-ssr/
