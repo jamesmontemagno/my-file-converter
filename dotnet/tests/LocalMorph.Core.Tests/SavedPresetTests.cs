@@ -56,6 +56,45 @@ public sealed class SavedPresetTests : IDisposable
     }
 
     [Fact]
+    public void History_settings_inapplicable_to_output_are_normalized()
+    {
+        var oldVideoSettings = new ConversionOptions
+        {
+            Quality = 90,
+            TargetHeight = 1080,
+            FrameRate = 60,
+            Speed = EncodingSpeed.Quality
+        };
+        var preset = SavedPreset.FromHistory("MP3", Entry(oldVideoSettings));
+
+        Assert.Equal(80, preset.Options.Quality);
+        Assert.Null(preset.Options.TargetHeight);
+        Assert.Null(preset.Options.FrameRate);
+        Assert.Equal(EncodingSpeed.Balanced, preset.Options.Speed);
+        Assert.Null(preset.UnsupportedOption(TestData.Format(preset.FormatId)));
+    }
+
+    [Fact]
+    public void Opus_presets_reject_rates_the_encoder_would_replace()
+    {
+        var opus = SavedPreset.FromHistory("Opus", Entry(new ConversionOptions { SampleRate = 44100 }) with { FormatId = "opus" });
+        var webm = SavedPreset.FromHistory("WebM", Entry(new ConversionOptions { SampleRate = 44100 }) with { FormatId = "webm-vp9" });
+        var supported = SavedPreset.FromHistory("Opus 48k", Entry(new ConversionOptions { SampleRate = 48000 }) with { FormatId = "opus" });
+
+        Assert.Contains("Opus", opus.UnsupportedOption(TestData.Format("opus")));
+        Assert.Contains("Opus", webm.UnsupportedOption(TestData.Format("webm-vp9")));
+        Assert.Null(supported.UnsupportedOption(TestData.Format("opus")));
+    }
+
+    [Fact]
+    public void Target_size_formatting_preserves_full_precision()
+    {
+        var text = ConversionOptions.FormatTargetSize(25.1234);
+
+        Assert.Equal(25.1234, double.Parse(text, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
     public void Corrupt_or_future_data_is_not_overwritten()
     {
         var path = Path.Combine(root, "presets.json");

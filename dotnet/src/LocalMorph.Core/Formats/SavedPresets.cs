@@ -22,9 +22,56 @@ public sealed record SavedPreset(string Id, string Name, string FormatId, Conver
     {
         if (entry.State != JobState.Completed || entry.Options is null)
             throw new InvalidOperationException("Only successful conversions with saved settings can become presets.");
-        if (FormatCatalog.Find(entry.FormatId) is null)
+        var format = FormatCatalog.Find(entry.FormatId);
+        if (format is null)
             throw new InvalidOperationException("This conversion's output format is no longer available.");
-        return new(Guid.NewGuid().ToString("N"), name.Trim(), entry.FormatId, ReusableOptions(entry.Options));
+        return new(Guid.NewGuid().ToString("N"), name.Trim(), entry.FormatId, NormalizeOptions(format, entry.Options));
+    }
+
+    private static ConversionOptions NormalizeOptions(OutputFormat format, ConversionOptions options)
+    {
+        var defaults = ConversionOptions.Default;
+        var audioTuning = format.Supports(FormatFeatures.AudioTuning);
+        var videoFilters = format.Supports(FormatFeatures.VideoFilters);
+        return ReusableOptions(options) with
+        {
+            Quality = format.Supports(FormatFeatures.Quality) ? options.Quality : defaults.Quality,
+            Speed = format.Supports(FormatFeatures.EncodingSpeed) ? options.Speed : defaults.Speed,
+            TargetHeight = format.Supports(FormatFeatures.Resolution) ? options.TargetHeight : null,
+            FrameRate = format.Supports(FormatFeatures.FrameRate) ? options.FrameRate : null,
+            AudioBitrateKbps = audioTuning ? options.AudioBitrateKbps : null,
+            VideoBitrateKbps = format.VideoCodec is "h264" or "hevc" ? options.VideoBitrateKbps : null,
+            SampleRate = audioTuning ? options.SampleRate : null,
+            Channels = audioTuning ? options.Channels : defaults.Channels,
+            VolumePercent = audioTuning ? options.VolumePercent : defaults.VolumePercent,
+            NormalizeAudio = audioTuning && options.NormalizeAudio,
+            MeasureLoudness = audioTuning && options.MeasureLoudness,
+            TargetLoudness = audioTuning ? options.TargetLoudness : defaults.TargetLoudness,
+            TruePeak = audioTuning ? options.TruePeak : defaults.TruePeak,
+            TrimSilence = audioTuning && options.TrimSilence,
+            SilenceThresholdDb = audioTuning ? options.SilenceThresholdDb : defaults.SilenceThresholdDb,
+            UseHardwareEncoder = format.Supports(FormatFeatures.HardwareAccel) ? options.UseHardwareEncoder : defaults.UseHardwareEncoder,
+            TargetSizeMegabytes = format.Supports(FormatFeatures.TargetSize) ? options.TargetSizeMegabytes : null,
+            WavBitDepth = format.Supports(FormatFeatures.WavBitDepth) ? options.WavBitDepth : defaults.WavBitDepth,
+            Rotation = format.Supports(FormatFeatures.Rotate) ? options.Rotation : defaults.Rotation,
+            RemoveAudio = format.Supports(FormatFeatures.RemoveAudio) && options.RemoveAudio,
+            Lossless = format.Supports(FormatFeatures.Lossless) && options.Lossless,
+            PlaybackSpeed = format.Supports(FormatFeatures.PlaybackSpeed) ? options.PlaybackSpeed : defaults.PlaybackSpeed,
+            KeepAllAudioTracks = format.Supports(FormatFeatures.MultiAudio) && options.KeepAllAudioTracks,
+            Subtitles = format.Supports(FormatFeatures.Subtitles) &&
+                (format.Supports(FormatFeatures.BurnSubtitles) || options.Subtitles != SubtitleMode.BurnIn)
+                ? options.Subtitles : defaults.Subtitles,
+            CropAspect = videoFilters ? options.CropAspect : null,
+            FlipHorizontal = videoFilters && options.FlipHorizontal,
+            FlipVertical = videoFilters && options.FlipVertical,
+            Deinterlace = videoFilters && options.Deinterlace,
+            Denoise = videoFilters && options.Denoise,
+            ToneMapToSdr = videoFilters && options.ToneMapToSdr,
+            Reverse = format.Supports(FormatFeatures.Effects) && options.Reverse,
+            FadeInSeconds = format.Supports(FormatFeatures.Effects) ? options.FadeInSeconds : defaults.FadeInSeconds,
+            FadeOutSeconds = format.Supports(FormatFeatures.Effects) ? options.FadeOutSeconds : defaults.FadeOutSeconds,
+            AudioDelayMilliseconds = audioTuning ? options.AudioDelayMilliseconds : defaults.AudioDelayMilliseconds
+        };
     }
 
     public string? UnsupportedOption(OutputFormat format)
@@ -45,6 +92,7 @@ public sealed record SavedPreset(string Id, string Name, string FormatId, Conver
         if (!format.Supports(FormatFeatures.BurnSubtitles) && o.Subtitles == SubtitleMode.BurnIn) return "Burned subtitles are not supported by this format.";
         if (!format.Supports(FormatFeatures.VideoFilters) && (o.HasCrop || o.FlipHorizontal || o.FlipVertical || o.Deinterlace || o.Denoise || o.ToneMapToSdr)) return "Video filters are not supported by this format.";
         if (!format.Supports(FormatFeatures.Effects) && (o.Reverse || o.FadeInSeconds != 0 || o.FadeOutSeconds != 0)) return "Effects are not supported by this format.";
+        if (format.AudioCodec == "libopus" && o.SampleRate is not null && o.SampleRate is not (8000 or 12000 or 16000 or 24000 or 48000)) return "Opus does not support this sample rate.";
         return o.Validate(format);
     }
 }

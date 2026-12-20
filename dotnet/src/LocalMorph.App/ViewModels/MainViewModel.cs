@@ -1457,7 +1457,7 @@ public partial class MainViewModel : ObservableObject
         SelectedRotation = RotationOptions.First(choice => choice.Value == options.Rotation);
         SelectedPlaybackSpeed = PlaybackSpeedOptions.First(choice => choice.Value == options.PlaybackSpeed);
         UseTargetSize = options.TargetSizeMegabytes is not null;
-        if (options.TargetSizeMegabytes is { } megabytes) TargetSizeText = megabytes.ToString("0.###", CultureInfo.InvariantCulture);
+        if (options.TargetSizeMegabytes is { } megabytes) TargetSizeText = ConversionOptions.FormatTargetSize(megabytes);
         UseHardwareEncoder = options.UseHardwareEncoder;
         RemoveAudio = options.RemoveAudio;
         StripMetadata = options.StripMetadata;
