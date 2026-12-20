@@ -111,6 +111,11 @@ public sealed record ConversionOptions
 
     public static readonly ConversionOptions Default = new();
 
+    public static string FormatTargetSize(double megabytes) =>
+        megabytes.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+
+    internal static bool IsOpusSampleRate(int rate) => rate is 8000 or 12000 or 16000 or 24000 or 48000;
+
     public bool HasTrim => TrimStartSeconds is > 0 || TrimEndSeconds is > 0;
     public bool HasCrop => CropAspects.TryParse(CropAspect, out _, out _);
     public bool BurnsSubtitles => Subtitles == SubtitleMode.BurnIn;

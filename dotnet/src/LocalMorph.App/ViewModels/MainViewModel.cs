@@ -108,6 +108,7 @@ public partial class MainViewModel : ObservableObject
         service.Queue.Drained += () => MainThread.BeginInvokeOnMainThread(async () => await OnQueueDrainedAsync());
 
         RefreshFormats();
+        if (service.SavedPresets.LoadError is { } presetError) ReportError(presetError);
     }
 
     // ---------------------------------------------------------------- collections
@@ -1101,6 +1102,18 @@ public partial class MainViewModel : ObservableObject
             return new PresetOption(preset, available, available ? null : option is null ? "Not valid for this mix of files" : option.EngineLabel, description);
         });
         // Usable presets lead; unavailable ones stay visible (with their reason) at the end.
+        foreach (var saved in service.SavedPresets.Presets)
+        {
+            var format = FormatCatalog.Find(saved.FormatId);
+            var option = all.FirstOrDefault(candidate => candidate.Id == saved.FormatId);
+            var reason = format is null ? "This output format is no longer available."
+                : option is null ? "This preset does not apply to these files."
+                : !option.IsAvailable ? option.EngineLabel
+                : saved.UnsupportedOption(format);
+            var preset = new Preset(saved.Id, saved.Name, "Saved from a successful conversion", "\uE74E",
+                saved.FormatId, saved.Options, format?.AcceptsSources.ToArray() ?? []);
+            PresetOptions.Add(new PresetOption(preset, reason is null, reason, isSaved: true));
+        }
         foreach (var preset in built.OrderBy(preset => preset.IsAvailable ? 0 : 1)) PresetOptions.Add(preset);
         OnPropertyChanged(nameof(HasPresets));
         OnPropertyChanged(nameof(ApplicabilityLabel));
@@ -1376,16 +1389,30 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ApplyPreset(PresetOption option)
     {
-        if (!option.IsAvailable) return;
+        if (!option.IsAvailable) { ReportError(option.UnavailableReason ?? "This preset is unavailable."); return; }
         var preset = option.Preset;
         var format = FormatGroups.SelectMany(group => group).FirstOrDefault(candidate => candidate.Id == preset.FormatId);
         if (format is null) return;
 
+        if (option.IsSaved && !CanRepresentPreset(preset.Options))
+        {
+            ReportError("This preset contains options that are not supported by this version of LocalMorph.");
+            return;
+        }
+        var previousFormat = SelectedFormat;
+        var previousOptions = BuildSharedOptions();
         applyingPreset = true;
         try
         {
             SelectedFormat = format;
             ApplyOptions(preset.Options);
+            if (option.IsSaved && BuildSharedOptions() != preset.Options)
+            {
+                SelectedFormat = previousFormat;
+                ApplyOptions(previousOptions);
+                ReportError("This preset's options cannot be used on this platform without changing them.");
+                return;
+            }
             foreach (var candidate in PresetOptions) candidate.IsActive = ReferenceEquals(candidate, option);
         }
         finally
@@ -1396,6 +1423,25 @@ public partial class MainViewModel : ObservableObject
         UpdateCommandPreview();
         ShowToast($"Preset applied: {preset.Name}");
     }
+
+    private bool CanRepresentPreset(ConversionOptions options) =>
+        ResolutionOptions.Any(choice => choice.Value == options.TargetHeight)
+        && FrameRateOptions.Any(choice => choice.Value == options.FrameRate)
+        && SpeedOptions.Any(choice => choice.Value == options.Speed)
+        && AudioBitrateOptions.Any(choice => choice.Value == options.AudioBitrateKbps)
+        && SampleRateOptions.Any(choice => choice.Value == options.SampleRate)
+        && ChannelOptions.Any(choice => choice.Value == options.Channels)
+        && BitDepthOptions.Any(choice => choice.Value == options.WavBitDepth)
+        && RotationOptions.Any(choice => choice.Value == options.Rotation)
+        && PlaybackSpeedOptions.Any(choice => choice.Value == options.PlaybackSpeed)
+        && CropOptions.Any(choice => choice.Value == (options.CropAspect ?? CropAspects.None))
+        && SubtitleModeOptions.Any(choice => choice.Value == options.Subtitles)
+        && FadeOptions.Any(choice => choice.Value == options.FadeInSeconds)
+        && FadeOptions.Any(choice => choice.Value == options.FadeOutSeconds)
+        && VolumeOptions.Any(choice => choice.Value == options.VolumePercent)
+        && AudioDelayOptions.Any(choice => choice.Value == options.AudioDelayMilliseconds)
+        && options.MinimumSilenceSeconds == ConversionOptions.Default.MinimumSilenceSeconds
+        && options.FastStart == ConversionOptions.Default.FastStart;
 
     private void ApplyOptions(ConversionOptions options)
     {
@@ -1411,7 +1457,7 @@ public partial class MainViewModel : ObservableObject
         SelectedRotation = RotationOptions.First(choice => choice.Value == options.Rotation);
         SelectedPlaybackSpeed = PlaybackSpeedOptions.First(choice => choice.Value == options.PlaybackSpeed);
         UseTargetSize = options.TargetSizeMegabytes is not null;
-        if (options.TargetSizeMegabytes is { } megabytes) TargetSizeText = megabytes.ToString("0.###", CultureInfo.InvariantCulture);
+        if (options.TargetSizeMegabytes is { } megabytes) TargetSizeText = ConversionOptions.FormatTargetSize(megabytes);
         UseHardwareEncoder = options.UseHardwareEncoder;
         RemoveAudio = options.RemoveAudio;
         StripMetadata = options.StripMetadata;
@@ -1872,6 +1918,97 @@ public partial class MainViewModel : ObservableObject
     {
         service.History.Remove(entry);
         History.Remove(entry);
+    }
+
+    [RelayCommand]
+    private async Task SaveHistoryPresetAsync(HistoryEntry entry)
+    {
+        if (entry.State != JobState.Completed || entry.Options is null)
+        {
+            ReportError("Only successful conversions with saved settings can become presets.");
+            return;
+        }
+        var name = await Shell.Current.DisplayPromptAsync("Save my preset",
+            "Save reusable format and options only. File paths, trims and track selections are not saved.",
+            "Save", "Cancel", initialValue: entry.FormatName);
+        if (name is null) return;
+        try
+        {
+            service.SavedPresets.Add(SavedPreset.FromHistory(name, entry));
+            RefreshFormats();
+            ShowToast($"Preset saved: {name.Trim()}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ReportError(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RenameSavedPresetAsync(PresetOption option)
+    {
+        if (!option.IsSaved) return;
+        var name = await Shell.Current.DisplayPromptAsync("Rename saved preset", "Choose a unique name.",
+            "Rename", "Cancel", initialValue: option.Name);
+        if (name is null) return;
+        try
+        {
+            service.SavedPresets.Rename(option.Preset.Id, name);
+            RefreshFormats();
+            ShowToast($"Preset renamed: {name.Trim()}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ReportError(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RemoveSavedPresetAsync(PresetOption option)
+    {
+        if (!option.IsSaved || !await Shell.Current.DisplayAlertAsync("Remove saved preset?",
+            $"Remove “{option.Name}”? Your files and conversion history are unchanged.", "Remove", "Cancel")) return;
+        try
+        {
+            service.SavedPresets.Remove(option.Preset.Id);
+            RefreshFormats();
+            ShowToast($"Preset removed: {option.Name}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ReportError(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReplaceSavedPresetAsync(PresetOption option)
+    {
+        if (!option.IsSaved) return;
+        var entries = History.Where(entry => entry.CanSavePreset).Take(20).ToArray();
+        if (entries.Length == 0)
+        {
+            ReportError("Complete a conversion successfully before replacing a saved preset.");
+            return;
+        }
+        var labels = entries.Select((entry, index) => $"{index + 1}. {entry.OutputName} · {entry.FormatName}").ToArray();
+        var selected = await Shell.Current.DisplayActionSheetAsync($"Replace “{option.Name}” with which conversion?",
+            "Cancel", null, labels);
+        var index = Array.IndexOf(labels, selected);
+        if (index < 0) return;
+        var entry = entries[index];
+        if (!await Shell.Current.DisplayAlertAsync("Replace saved preset?",
+            $"Replace “{option.Name}” with reusable format and options from “{entry.OutputName}”? Paths, trims, and track selections won't be copied.",
+            "Replace", "Cancel")) return;
+        try
+        {
+            service.SavedPresets.Replace(option.Preset.Id, entry);
+            RefreshFormats();
+            ShowToast($"Preset replaced: {option.Name}");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ReportError(ex.Message);
+        }
     }
 
     [RelayCommand]

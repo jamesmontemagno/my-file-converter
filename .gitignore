@@ -1,4 +1,4 @@
-# ---------- Node / Vite (website + PWA) ----------
+# ---------- Node / Vite (website) ----------
 node_modules/
 dist/
 dist-ssr/
@@ -10,6 +10,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .eslintcache
+
+# Python CI and release scripts
+__pycache__/
 
 # ---------- .NET (Core, Bridge, MAUI desktop app, tests) ----------
 **/bin/

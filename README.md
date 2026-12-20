@@ -1,46 +1,39 @@
 # LocalMorph
 
-A React + TypeScript + Vite client-side file converter for GitHub Pages.
+LocalMorph is a desktop file converter for Windows and Mac.
 
 Get LocalMorph for [Windows on the Microsoft Store](https://apps.microsoft.com/detail/9PM1NHPT1JR5)
 or [Mac on the Mac App Store](https://apps.apple.com/us/app/localmorph/id6824266726).
 Convert media locally, batch files, use quick presets, and trim clips. The Mac app includes
 FFmpeg and FFprobe; on Windows, install them separately using the app's Tools page.
-The browser converter remains available at [localmorph.com](https://localmorph.com).
 
-![alt text](image.png)
+![LocalMorph for Windows showing a batch of videos and output settings](public/media/localmorph-windows.webp)
 
-## Stack
+## Website
 
-- React 19
-- TypeScript
-- Vite
-- Browser-native conversion paths with an optional local FFmpeg bridge
+[localmorph.com](https://localmorph.com) hosts the desktop downloads, app previews,
+[setup guide](https://localmorph.com/#/docs), [privacy policy](https://localmorph.com/#/privacy),
+and [terms](https://localmorph.com/#/terms). The [web converter](https://localmorph.com/#/app)
+also works locally in your browser, with an [optional Bridge](https://localmorph.com/#/app/docs)
+for additional FFmpeg formats on the same device.
+The React, TypeScript, and Vite site builds to static files for GitHub Pages.
 
-## Features
-
-- Dedicated landing page that explains privacy, performance, and the conversion flow
-- Separate converter workspace focused on upload, route clarity, status, and preview
-- Built-in Privacy Policy and Terms of Use pages for static deployments
-- Image conversion via Canvas export
-- Audio/video conversion via `MediaRecorder` when supported by the browser
-- Optional LocalMorph Bridge integration for FFmpeg conversion on the same device
-- GitHub Pages deployment workflow
-
-## Local development
+### Local development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-## Production build
+### Tests and production preview
 
 ```bash
+npm run test:run
 npm run build
+npm run preview
 ```
 
-## Windows launch video
+### Windows launch video
 
 The landing page includes a click-to-play, 30-second 1080p launch film:
 [`public/media/localmorph-windows-launch.mp4`](public/media/localmorph-windows-launch.mp4).
@@ -48,8 +41,7 @@ It uses two actual Windows app screenshots, animated local-conversion routes, a 
 trim/split and waveform graphics, and an original,
 procedurally composed 80 BPM instrumental; no stock music or external media services are used.
 The end card points to **localmorph.com**. The poster, English WebVTT captions, and an inline
-transcript ship with the website. The video
-does not autoplay or enter the PWA precache, so opening the converter does not download the film.
+transcript ship with the website. The video uses `preload="none"` and does not autoplay.
 
 To regenerate it on Windows, install Python's Pillow and NumPy packages and put FFmpeg and
 FFprobe on PATH, then run:
@@ -62,38 +54,6 @@ The renderer uses the existing Store screenshot assets, the desktop app's Open S
 and Windows Bahnschrift. It writes the MP4 and poster into `public/media`, verifies the media
 format and duration, and saves a storyboard and probe report under ignored
 `artifacts/desktop-launch`. Keep the captions and on-page transcript in sync if changing the film.
-
-## Optional LocalMorph Bridge
-
-For conversions that need FFmpeg, install the
-[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and FFmpeg
-separately, then run the lightweight LocalMorph Bridge on the same Windows,
-macOS, or Linux device. On Windows, the SDK is also available through Winget:
-
-```powershell
-winget install --id Microsoft.DotNet.SDK.10 -e --source winget
-```
-
-Verify `dotnet --version` reports 10.x before starting the bridge:
-
-```bash
-dnx LocalMorph.Bridge
-```
-
-Alternatively, install it permanently with:
-
-```bash
-dotnet tool install --global LocalMorph.Bridge
-localmorph-bridge
-```
-
-The website can copy the command with one click. Browsers cannot execute local
-terminal commands directly, including through Windows Terminal, without a
-separately installed protocol handler. Paste the copied command into your
-terminal, then copy the complete `LOCALMORPH_BRIDGE={...}` startup line and
-paste it once into the converter settings. LocalMorph validates the loopback
-URL and fills in both connection values. The bridge package does not
-redistribute FFmpeg.
 
 ## LocalMorph Desktop (.NET MAUI)
 
@@ -122,6 +82,14 @@ levels. Further imports can extend the queue; duplicates do not consume the impo
 - **Quick presets** — Share anywhere, Fit in 25 MB (two-pass), Shrink with HEVC, GIF loop,
   Extract audio, Remux, Vertical 9:16, Square 1:1, Mute video, Contact sheet, Extract subtitles,
   Waveform, Grab a frame, Podcast, Favicon, Save as PDF, and more.
+- **Save my preset** — in History, choose **Save preset** on a successful conversion and give it a
+  unique name. Saved presets appear with Quick presets after adding new files. They store only the
+  output format and reusable settings, not file paths, names, trim points, frame positions, or selected
+  tracks. Right-click or long-press a saved preset to rename or remove it, or to explicitly replace it
+  with settings from a successful conversion in History. Built-ins are unchanged. Batch preflight still
+  checks each new file, available tools and codecs, and destinations; unavailable or unsupported
+  settings are reported rather than silently changed. Output location and overwrite policy remain your
+  current choices.
 - **Fine control** — quality, resolution (never upscales), frame rate, encoding speed, audio
   bitrate/sample rate/channels/bit depth, loudness normalization, trim from the media preview,
   frame grab at the current position, rotate, playback speed, strip metadata, lossless toggles.
@@ -223,8 +191,8 @@ Desktop distribution is **Store-only**:
 
 There are no desktop GitHub installers, LocalMorph WinGet packages, Homebrew casks, or in-app
 download/update feeds. Installing FFmpeg with WinGet or Homebrew for Windows/development/bridge
-use is separate from installing LocalMorph itself. Browser conversion and bridge releases remain
-available.
+use is separate from installing LocalMorph itself. The standalone [LocalMorph Bridge](bridge/README.md)
+is not required by the desktop apps or the website.
 
 The Windows Store workflow packages on `vX.Y.Z-windows` tags, then requires approval to submit to the
 existing **Internal Testing** package flight and a second approval to submit the same upload to the
@@ -240,15 +208,17 @@ One-time setup (environments, secrets, Apple/Partner Center accounts):
 
 CI runs on pull requests targeting `main` and pushes to `main`, including merges.
 Feature-branch pushes do not trigger CI, avoiding duplicate push and pull-request runs.
-**Bridge CI** covers the .NET desktop app, shared Core library, and Bridge. It detects changed
+**Desktop CI** covers the .NET desktop app, shared Core library, and Bridge. It detects changed
 paths before selecting jobs; Markdown-only changes do not trigger desktop checks.
 
 - Shared desktop UI/app changes run Windows and Mac app validation and distribution guards,
   not the Bridge/Core test matrix.
 - Bridge source changes run Bridge tests and packaging; Core test changes run Core tests only.
   Changes to either test project run its own suite without rebuilding unrelated desktop apps.
-- Shared Core source or repository-wide .NET build configuration changes retain both test suites
-  and desktop-build coverage, because the app and Bridge depend on Core.
+- Pull requests changing desktop conversion code in Core's `Engines`, `Formats`, or `Jobs`
+  folders or the desktop CI workflow/router run Core tests and both desktop builds, without
+  testing or packing Bridge. Changes to shared Core contracts or .NET build configuration
+  still select both suites. Pushes to `main` retain full coverage for Core and CI changes.
 - Windows/Mac-specific app and packaging changes run the affected platform's validation.
   Release helpers, Store workflows, and retired installer/feed paths also select distribution guards.
 
@@ -285,29 +255,12 @@ DNS should point the domain at GitHub Pages:
 - For `www.localmorph.com`, add a `CNAME` to your GitHub Pages host and optionally redirect
   `www` to the apex domain.
 
-## Branding and legal pages
+## Website smoke checklist
 
-The app is branded as `LocalMorph` and includes hash-routed `Privacy Policy` and `Terms of Use`
-pages so they work on static hosting without additional server routes.
-
-## Manual smoke checklist
-
-1. Run `npm run dev` and verify the app loads.
-2. Convert PNG/JPEG/WebP image through the native route.
-3. Convert a small audio/video file where `MediaRecorder` support is reported.
-4. Start LocalMorph Bridge with FFmpeg on `PATH`, pair it in the converter settings, and verify
-   that the Local FFmpeg Bridge route completes.
-5. Try an unsupported output with browser-only mode and confirm the app reports it as unsupported.
-6. Run the deployed site in Chromium, Firefox, and Safari.
-
-## Known constraints
-
-- MediaRecorder-based audio/video conversion remains browser-dependent.
-- Native encoding support varies by browser and installed codecs.
-- Local FFmpeg Bridge is an optional, separately started companion. It requires FFmpeg to be
-  installed and available on the bridge process's `PATH`.
-- The bridge uses a per-launch URL/token pair and loopback connection. Files are sent only to that
-  running process on the same device, never to a managed application server; the bridge retains
-  completed, failed, and canceled job files for up to one hour before cleanup.
-- The included privacy and terms copy is product-facing starter content and should be reviewed
-  before production/legal use.
+1. Check both Store links and platform requirements at `#downloads` on desktop and mobile.
+2. Switch between the Windows and Mac previews, then check video playback, captions, and transcript.
+3. Open `#/docs`, `#/privacy`, and `#/terms` directly and navigate back to the downloads.
+4. Open `#/app`, select a file, and edit the output name. Follow **View bridge setup** to
+   `#/app/docs`, then **Open converter**. Confirm the file and settings are still selected.
+5. Convert the file, visit the desktop downloads, and return to the converter. Verify that the
+   result is still downloadable. Check that the installed PWA launches the converter.

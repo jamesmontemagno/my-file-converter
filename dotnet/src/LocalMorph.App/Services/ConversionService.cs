@@ -1,4 +1,5 @@
 using LocalMorph.Core.Jobs;
+using LocalMorph.Core.Formats;
 using LocalMorph.Core.Tools;
 
 namespace LocalMorph.App.Services;
@@ -17,11 +18,13 @@ public sealed class ConversionService : IDisposable
         Queue = new ConversionQueue(workDirectory, settings.MaxParallel) { Tools = () => Tools };
         if (Distribution.IsMacStoreBuild) Queue.AcquireFileAccess = FileAccessService.AcquireJob;
         History = new ConversionHistory(Path.Combine(FileSystem.Current.AppDataDirectory, "history.json"));
+        SavedPresets = new SavedPresetStore(Path.Combine(FileSystem.Current.AppDataDirectory, "presets.json"));
         Queue.JobChanged += OnJobChanged;
     }
 
     public ConversionQueue Queue { get; }
     public ConversionHistory History { get; }
+    public SavedPresetStore SavedPresets { get; }
     public ToolInventory Tools => tools;
     public bool IsRefreshing => refresh is { IsCompleted: false };
 

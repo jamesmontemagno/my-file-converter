@@ -26,6 +26,7 @@ public sealed record HistoryEntry(
     [JsonIgnore] public string SourceName => Path.GetFileName(SourcePath);
     [JsonIgnore] public string OutputName => Path.GetFileName(OutputPath);
     [JsonIgnore] public bool OutputExists => AllOutputs.Any(output => File.Exists(output.Path));
+    [JsonIgnore] public bool CanSavePreset => State == JobState.Completed && Options is not null;
     [JsonIgnore] public double SizeRatio => SourceBytes > 0 ? (double)OutputBytes / SourceBytes : 1;
     [JsonIgnore] public string SizeChange => SourceBytes <= 0 ? SourceFile.FormatBytes(OutputBytes)
         : SizeRatio < 0.995 ? $"{Math.Min(99, (1 - SizeRatio) * 100):0}% smaller"

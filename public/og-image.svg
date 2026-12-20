@@ -11,12 +11,12 @@
     <path d="M368 208L428 256L368 304" fill="none" stroke="#9BC53D" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <text x="470" y="220" font-family="Arial, sans-serif" font-weight="700" font-size="76" fill="#0B172A">LocalMorph</text>
-  <text x="470" y="282" font-family="Arial, sans-serif" font-weight="700" font-size="29" fill="#1356D8">CONVERT FILES ON YOUR DEVICE</text>
-  <text x="470" y="345" font-family="Arial, sans-serif" font-size="26" fill="#475569">Images, audio, and video. One clear local route.</text>
+  <text x="470" y="282" font-family="Arial, sans-serif" font-weight="700" font-size="29" fill="#1356D8">FOR WINDOWS AND MAC</text>
+  <text x="470" y="345" font-family="Arial, sans-serif" font-size="26" fill="#475569">Convert video, audio, and images locally.</text>
   <g transform="translate(470 392)">
     <circle cx="8" cy="8" r="8" fill="#9BC53D"/>
-    <text x="30" y="16" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#33430E">NO MANAGED-SERVER UPLOADS</text>
+    <text x="30" y="16" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#33430E">NO UPLOADS</text>
   </g>
-  <text x="66" y="552" font-family="Arial, sans-serif" font-size="20" fill="#64748B">CHOOSE  /  SHAPE  /  CONVERT</text>
+  <text x="66" y="552" font-family="Arial, sans-serif" font-size="20" fill="#475569">MICROSOFT STORE  /  MAC APP STORE</text>
   <text x="1134" y="552" text-anchor="end" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#0B172A">LOCALMORPH.COM</text>
 </svg>

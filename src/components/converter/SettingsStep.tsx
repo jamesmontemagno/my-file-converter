@@ -669,7 +669,7 @@ export function SettingsStep({
         </button>
         <div className="bridge-setup-actions">
           <BridgeLaunchActions />
-          <a className="bridge-setup-link" href="#/docs">
+          <a className="bridge-setup-link" href="#/app/docs">
             View bridge setup
           </a>
         </div>
