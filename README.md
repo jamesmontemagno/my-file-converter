@@ -122,6 +122,13 @@ levels. Further imports can extend the queue; duplicates do not consume the impo
 - **Quick presets** — Share anywhere, Fit in 25 MB (two-pass), Shrink with HEVC, GIF loop,
   Extract audio, Remux, Vertical 9:16, Square 1:1, Mute video, Contact sheet, Extract subtitles,
   Waveform, Grab a frame, Podcast, Favicon, Save as PDF, and more.
+- **Save my preset** — in History, choose **Save preset** on a successful conversion and give it a
+  unique name. Saved presets appear with Quick presets after adding new files. They store only the
+  output format and reusable settings, not file paths, names, trim points, frame positions, or selected
+  tracks. Use **Manage saved** to rename or remove one; use a successful history item's menu to
+  explicitly replace an existing preset. Built-ins are unchanged. Batch preflight still checks each
+  new file, available tools and codecs, and destinations; unavailable or unsupported settings are
+  reported rather than silently changed. Output location and overwrite policy remain your current choices.
 - **Fine control** — quality, resolution (never upscales), frame rate, encoding speed, audio
   bitrate/sample rate/channels/bit depth, loudness normalization, trim from the media preview,
   frame grab at the current position, rotate, playback speed, strip metadata, lossless toggles.

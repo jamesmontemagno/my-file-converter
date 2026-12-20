@@ -182,6 +182,8 @@
                         <MenuFlyoutItem Text="Copy all result paths" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.CopyHistoryOutputsCommand}" CommandParameter="{Binding .}" />
                         <MenuFlyoutItem Text="Copy original paths" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.CopyHistorySourcesCommand}" CommandParameter="{Binding .}" />
                         <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Save my preset…" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.SaveHistoryPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding CanSavePreset}" />
+                        <MenuFlyoutItem Text="Replace saved preset…" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.ReplaceHistoryPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding CanSavePreset}" />
                         <MenuFlyoutItem Text="Load original operation again" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.ReconvertFromHistoryCommand}" CommandParameter="{Binding .}" />
                         <MenuFlyoutItem Text="Remove history entry (keep files)" Command="{Binding Source={x:Reference DesktopPage}, Path=BindingContext.RemoveHistoryEntryCommand}" CommandParameter="{Binding .}" />
                     </MenuFlyout>
@@ -197,6 +199,7 @@
                     </HorizontalStackLayout>
                     <Label Grid.Row="2" Text="{Binding OperationLabel}" Style="{StaticResource Muted}" />
                     <HorizontalStackLayout Grid.Column="1" Grid.RowSpan="2" Spacing="2" VerticalOptions="Center">
+                        <Button Style="{StaticResource GhostButton}" Text="Save preset" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=SaveHistoryPresetCommand}" CommandParameter="{Binding .}" IsEnabled="{Binding CanSavePreset}" AutomationId="SaveHistoryPreset" />
                         <Button Style="{StaticResource IconButton}" Text="{x:Static local:Icons.Open}" ToolTipProperties.Text="Open" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=OpenHistoryOutputCommand}" CommandParameter="{Binding .}" />
                         <Button Style="{StaticResource IconButton}" Text="{x:Static local:Icons.FolderOpen}" ToolTipProperties.Text="Show in folder" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=RevealHistoryOutputCommand}" CommandParameter="{Binding .}" />
                         <Button Style="{StaticResource IconButton}" Text="{x:Static local:Icons.Sync}" ToolTipProperties.Text="Convert the original again" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=ReconvertFromHistoryCommand}" CommandParameter="{Binding .}" />
@@ -559,10 +562,11 @@
                     <!-- Presets -->
                     <Border Style="{StaticResource Card}" Padding="16,14" IsVisible="{Binding HasPresets}">
                         <VerticalStackLayout Spacing="10">
-                            <HorizontalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                 <Label Style="{StaticResource IconAccent}" Text="{x:Static local:Icons.Sparkle}" FontSize="16" />
-                                <Label Text="Quick presets" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                            </HorizontalStackLayout>
+                                <Label Grid.Column="1" Text="Quick presets" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                                <Button Grid.Column="2" Text="Manage saved" Style="{StaticResource GhostButton}" Command="{Binding ManageSavedPresetsCommand}" AutomationId="ManageSavedPresets" />
+                            </Grid>
                             <CollectionView ItemsSource="{Binding PresetOptions}" ItemTemplate="{StaticResource PresetTemplate}" HeightRequest="{OnPlatform Default=100, MacCatalyst=112}" HorizontalScrollBarVisibility="Always" SelectionMode="None" AutomationId="PresetList">
                                 <CollectionView.ItemsLayout>
                                     <LinearItemsLayout Orientation="Horizontal" />

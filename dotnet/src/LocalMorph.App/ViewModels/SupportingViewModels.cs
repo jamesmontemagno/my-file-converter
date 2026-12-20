@@ -18,6 +18,8 @@ public sealed class FormatOption
         MissingTools = missing;
         EngineLabel = anyEngine
             ? format.Engines.First(engine => FormatCatalog.EngineAvailable(engine, format, tools)).ToString()
+            : tools.HasFfmpeg && format.RequiredEncoders is { Length: > 0 } && format.Engines.Contains(EngineKind.Ffmpeg)
+                ? $"Missing FFmpeg encoder: {string.Join(" or ", format.RequiredEncoders)}"
             : Distribution.IsMacStoreBuild ? "Unavailable in this bundled-tool configuration"
             : $"Needs {string.Join(" or ", missing.Select(kind => ToolCatalog.Get(kind).DisplayName))}";
     }
@@ -45,21 +47,23 @@ public sealed class FormatGroup : List<FormatOption>
 
 public sealed partial class PresetOption : ObservableObject
 {
-    public PresetOption(Preset preset, bool isAvailable, string? unavailableReason, string? description = null)
+    public PresetOption(Preset preset, bool isAvailable, string? unavailableReason, string? description = null, bool isSaved = false)
     {
         Preset = preset;
         IsAvailable = isAvailable;
         UnavailableReason = unavailableReason;
         Description = unavailableReason ?? description ?? preset.Description;
+        IsSaved = isSaved;
     }
 
     public Preset Preset { get; }
     public bool IsAvailable { get; }
     public string? UnavailableReason { get; }
+    public bool IsSaved { get; }
     public string Name => Preset.Name;
     public string Description { get; }
     public string Icon => Preset.Icon;
-    public string FormatLabel => Preset.Format.DisplayName;
+    public string FormatLabel => FormatCatalog.Find(Preset.FormatId)?.DisplayName ?? "Unknown format";
 
     [ObservableProperty]
     public partial bool IsActive { get; set; }
