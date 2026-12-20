@@ -44,6 +44,8 @@ public static class BatchPlanner
             issue ??= options.Validate(format);
             var engine = FormatCatalog.ResolveEngine(format, source.Path, tools);
             if (engine is null) issue ??= "A required conversion tool or decoder is unavailable. Open Tools.";
+            if (engine == EngineKind.AppleNative && options.Lossless)
+                issue ??= "The macOS native image encoder does not support the requested lossless option.";
             if (engine == EngineKind.Ffmpeg) issue ??= FfmpegEngine.ValidateConfiguration(source, format, options, tools.Ffmpeg);
             if ((options.MeasureLoudness || options.TrimSilence) && ((!source.HasAudio && string.IsNullOrWhiteSpace(options.ReplacementAudioPath)) || options.RemoveAudio)) issue ??= "There is no retained audio to analyze.";
             if (operation.Kind == MediaOperation.Split) issue ??= MediaOperations.SplitIssue(source, format, options, operation);

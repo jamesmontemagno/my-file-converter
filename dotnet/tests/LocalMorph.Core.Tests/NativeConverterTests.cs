@@ -66,6 +66,20 @@ public sealed class NativeConverterTests : IDisposable
     }
 
     [Fact]
+    public void Native_encoder_reports_unsupported_lossless_preset_before_conversion()
+    {
+        NativeConverter.Current = new FakeNativeConverter { WritableFormats = new HashSet<string> { "avif" } };
+        var source = TestData.Image("/p/a.png");
+        var format = TestData.Format("avif");
+        var saved = SavedPreset.FromHistory("Lossless", new HistoryEntry(DateTimeOffset.UtcNow, "old.png", "old.avif",
+            "avif", "AVIF", 1, 1, 1, "Ffmpeg", Options: new ConversionOptions { Lossless = true }));
+        var plan = BatchPlanner.Prepare([new(source, saved.Options)], format, new(), TestData.Tools(extra: ToolKind.AppleNative),
+            null, "-out", OverwritePolicy.Rename, [source.Path]);
+        Assert.Equal(0, plan.RunnableCount);
+        Assert.Contains("lossless", plan.Entries[0].Issue, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Native_is_skipped_when_the_tool_is_not_in_the_inventory()
     {
         var tools = TestData.Tools();
