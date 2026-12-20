@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#8cddff"/>
+      <stop offset=".55" stop-color="#4881ff"/>
+      <stop offset="1" stop-color="#1236bc"/>
+    </linearGradient>
+    <linearGradient id="tide" x1="0" y1="1" x2="1" y2=".2">
+      <stop stop-color="#092caa"/>
+      <stop offset=".6" stop-color="#1d5aff"/>
+      <stop offset="1" stop-color="#65d9ff"/>
+    </linearGradient>
+    <path id="wave" d="M-20 465C200 630 315 418 520 470S720 550 840 340"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v600H0z"/>
+  <path fill="url(#tide)" d="M0 220Q130-28 480 53T800 0v600H0z"/>
+  <path fill="url(#sky)" d="M0 365Q280 505 476 335T800 170v430H0z"/>
+  <path fill="url(#tide)" d="M0 406C160 640 355 296 601 480Q752 581 800 312v288H0z"/>
+  <g stroke="#fff" stroke-opacity=".36">
+    <use href="#wave"/>
+    <use href="#wave" y="10"/>
+    <use href="#wave" y="20"/>
+    <use href="#wave" y="30"/>
+    <use href="#wave" y="40"/>
+    <use href="#wave" y="50"/>
+    <use href="#wave" y="60"/>
+    <use href="#wave" y="70"/>
+    <use href="#wave" y="80"/>
+    <use href="#wave" y="90"/>
+    <use href="#wave" y="100"/>
+    <use href="#wave" y="110"/>
+    <use href="#wave" y="120"/>
+    <use href="#wave" y="130"/>
+  </g>
+</svg>

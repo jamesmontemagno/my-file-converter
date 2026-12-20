@@ -5,7 +5,7 @@ export const desktopDownloads = {
     url: 'https://apps.microsoft.com/detail/9PM1NHPT1JR5',
     requirements: 'Windows 10 version 2004 or later.',
     setup: "Install FFmpeg and FFprobe separately using the app's Tools page.",
-    engine: 'Powered by your local FFmpeg installation',
+    screenshot: './media/localmorph-windows.webp',
   },
   mac: {
     name: 'Mac',
@@ -13,11 +13,11 @@ export const desktopDownloads = {
     url: 'https://apps.apple.com/us/app/localmorph/id6824266726',
     requirements: 'macOS 15 or later on Apple Silicon.',
     setup: 'FFmpeg and FFprobe are included.',
-    engine: "Powered by the app's bundled FFmpeg",
+    screenshot: './media/localmorph-mac.webp',
   },
 };
 
-type DesktopPlatform = keyof typeof desktopDownloads;
+export type DesktopPlatform = keyof typeof desktopDownloads;
 
 type PlatformSignals = Pick<Navigator, 'platform' | 'userAgent' | 'maxTouchPoints'> & {
   userAgentData?: { platform?: string; mobile?: boolean };
