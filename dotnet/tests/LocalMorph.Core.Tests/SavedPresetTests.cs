@@ -65,13 +65,45 @@ public sealed class SavedPresetTests : IDisposable
             FrameRate = 60,
             Speed = EncodingSpeed.Quality
         };
-        var preset = SavedPreset.FromHistory("MP3", Entry(oldVideoSettings));
+        var path = Path.Combine(root, "presets.json");
+        var store = new SavedPresetStore(path);
+        var video = SavedPreset.FromHistory("Clips", Entry(oldVideoSettings) with { FormatId = "mp4-h264" });
+        store.Add(video);
+        Assert.Equal(90, video.Options.Quality);
+        var audio = Entry(oldVideoSettings with { AudioBitrateKbps = 96 });
+        store.Replace(video.Id, audio);
+        var preset = Assert.Single(new SavedPresetStore(path).Presets);
 
+        Assert.Equal(SavedPreset.FromHistory("MP3", audio).Options, preset.Options);
+        Assert.Equal("mp3", preset.FormatId);
+        Assert.Equal(96, preset.Options.AudioBitrateKbps);
         Assert.Equal(80, preset.Options.Quality);
         Assert.Null(preset.Options.TargetHeight);
         Assert.Null(preset.Options.FrameRate);
         Assert.Equal(EncodingSpeed.Balanced, preset.Options.Speed);
         Assert.Null(preset.UnsupportedOption(TestData.Format(preset.FormatId)));
+        Assert.Contains("Quality", (preset with { Options = oldVideoSettings }).UnsupportedOption(TestData.Format("mp3")));
+    }
+
+    [Fact]
+    public void Burn_in_is_preserved_even_when_the_container_cannot_keep_subtitle_tracks()
+    {
+        var source = Entry(new() { Subtitles = SubtitleMode.BurnIn, SubtitleTrack = 1 }) with { FormatId = "gif" };
+        var preset = SavedPreset.FromHistory("Captioned GIF", source);
+
+        Assert.Equal(SubtitleMode.BurnIn, preset.Options.Subtitles);
+        Assert.Null(preset.Options.SubtitleTrack);
+        Assert.Null(preset.UnsupportedOption(TestData.Format("gif")));
+    }
+
+    [Fact]
+    public void Muted_webm_drops_hidden_audio_settings_before_opus_validation()
+    {
+        var source = Entry(new() { RemoveAudio = true, SampleRate = 44100, KeepAllAudioTracks = true }) with { FormatId = "webm-av1" };
+        var preset = SavedPreset.FromHistory("Silent", source);
+
+        Assert.Equal(new ConversionOptions { RemoveAudio = true }, preset.Options);
+        Assert.Null(preset.UnsupportedOption(TestData.Format("webm-av1")));
     }
 
     [Fact]
@@ -86,12 +118,36 @@ public sealed class SavedPresetTests : IDisposable
         Assert.Null(supported.UnsupportedOption(TestData.Format("opus")));
     }
 
+    [Theory]
+    [InlineData("opus")]
+    [InlineData("webm-av1")]
+    [InlineData("webm-vp9")]
+    public void Unsupported_opus_rate_cannot_replace_a_working_preset(string formatId)
+    {
+        var path = Path.Combine(root, "presets.json");
+        var store = new SavedPresetStore(path);
+        var original = SavedPreset.FromHistory("Voice", Entry(new() { SampleRate = 44100 }));
+        store.Add(original);
+        var invalid = Entry(original.Options) with { FormatId = formatId };
+
+        Assert.Contains("Opus", Assert.Throws<InvalidOperationException>(() =>
+            store.Add(SavedPreset.FromHistory("Invalid", invalid))).Message);
+        Assert.Contains("Opus", Assert.Throws<InvalidOperationException>(() => store.Replace(original.Id, invalid)).Message);
+        Assert.Equal(original, Assert.Single(store.Presets));
+        Assert.Equal(original, Assert.Single(new SavedPresetStore(path).Presets));
+    }
+
     [Fact]
     public void Target_size_formatting_preserves_full_precision()
     {
-        var text = ConversionOptions.FormatTargetSize(25.1234);
+        var path = Path.Combine(root, "presets.json");
+        var source = Entry(new() { TargetSizeMegabytes = 25.1234 }) with { FormatId = "mp4-h264" };
+        new SavedPresetStore(path).Add(SavedPreset.FromHistory("Small", source));
+        var loaded = Assert.Single(new SavedPresetStore(path).Presets);
+        var text = ConversionOptions.FormatTargetSize(loaded.Options.TargetSizeMegabytes!.Value);
 
-        Assert.Equal(25.1234, double.Parse(text, System.Globalization.CultureInfo.InvariantCulture));
+        var parsed = double.Parse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(source.Options, loaded.Options with { TargetSizeMegabytes = parsed });
     }
 
     [Fact]

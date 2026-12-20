@@ -135,7 +135,8 @@
                     <!-- Full-card, focusable button carries the action for keyboard, switch access, and UIA. -->
                     <Button BackgroundColor="Transparent" BorderWidth="0" CornerRadius="8" Padding="0" Margin="-12,-10"
                             Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=ApplyPresetCommand}" CommandParameter="{Binding .}"
-                            SemanticProperties.Description="{Binding Name, StringFormat='Apply preset {0}'}" SemanticProperties.Hint="{Binding Description}" AutomationId="PresetButton" />
+                            SemanticProperties.Description="{Binding Name, StringFormat='Apply preset {0}'}" SemanticProperties.Hint="{Binding Hint}"
+                            ToolTipProperties.Text="{Binding ToolTip}" AutomationId="PresetButton" />
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="4" InputTransparent="True" CascadeInputTransparent="True">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <Label Style="{StaticResource IconAccent}" Text="{Binding Icon}" FontSize="18" />

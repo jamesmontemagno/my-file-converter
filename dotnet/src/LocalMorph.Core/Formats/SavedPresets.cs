@@ -31,8 +31,12 @@ public sealed record SavedPreset(string Id, string Name, string FormatId, Conver
     private static ConversionOptions NormalizeOptions(OutputFormat format, ConversionOptions options)
     {
         var defaults = ConversionOptions.Default;
-        var audioTuning = format.Supports(FormatFeatures.AudioTuning);
+        var removeAudio = format.Supports(FormatFeatures.RemoveAudio) && options.RemoveAudio;
+        var audioTuning = !removeAudio && format.Supports(FormatFeatures.AudioTuning);
+        var measureLoudness = audioTuning && options.MeasureLoudness;
+        var trimSilence = audioTuning && format.Category == MediaCategory.Audio && options.TrimSilence;
         var videoFilters = format.Supports(FormatFeatures.VideoFilters);
+        var subtitleFeature = options.BurnsSubtitles ? FormatFeatures.BurnSubtitles : FormatFeatures.Subtitles;
         return ReusableOptions(options) with
         {
             Quality = format.Supports(FormatFeatures.Quality) ? options.Quality : defaults.Quality,
@@ -45,22 +49,21 @@ public sealed record SavedPreset(string Id, string Name, string FormatId, Conver
             Channels = audioTuning ? options.Channels : defaults.Channels,
             VolumePercent = audioTuning ? options.VolumePercent : defaults.VolumePercent,
             NormalizeAudio = audioTuning && options.NormalizeAudio,
-            MeasureLoudness = audioTuning && options.MeasureLoudness,
-            TargetLoudness = audioTuning ? options.TargetLoudness : defaults.TargetLoudness,
-            TruePeak = audioTuning ? options.TruePeak : defaults.TruePeak,
-            TrimSilence = audioTuning && options.TrimSilence,
-            SilenceThresholdDb = audioTuning ? options.SilenceThresholdDb : defaults.SilenceThresholdDb,
+            MeasureLoudness = measureLoudness,
+            TargetLoudness = measureLoudness ? options.TargetLoudness : defaults.TargetLoudness,
+            TruePeak = measureLoudness ? options.TruePeak : defaults.TruePeak,
+            TrimSilence = trimSilence,
+            SilenceThresholdDb = trimSilence ? options.SilenceThresholdDb : defaults.SilenceThresholdDb,
+            MinimumSilenceSeconds = trimSilence ? options.MinimumSilenceSeconds : defaults.MinimumSilenceSeconds,
             UseHardwareEncoder = format.Supports(FormatFeatures.HardwareAccel) ? options.UseHardwareEncoder : defaults.UseHardwareEncoder,
             TargetSizeMegabytes = format.Supports(FormatFeatures.TargetSize) ? options.TargetSizeMegabytes : null,
             WavBitDepth = format.Supports(FormatFeatures.WavBitDepth) ? options.WavBitDepth : defaults.WavBitDepth,
             Rotation = format.Supports(FormatFeatures.Rotate) ? options.Rotation : defaults.Rotation,
-            RemoveAudio = format.Supports(FormatFeatures.RemoveAudio) && options.RemoveAudio,
+            RemoveAudio = removeAudio,
             Lossless = format.Supports(FormatFeatures.Lossless) && options.Lossless,
             PlaybackSpeed = format.Supports(FormatFeatures.PlaybackSpeed) ? options.PlaybackSpeed : defaults.PlaybackSpeed,
-            KeepAllAudioTracks = format.Supports(FormatFeatures.MultiAudio) && options.KeepAllAudioTracks,
-            Subtitles = format.Supports(FormatFeatures.Subtitles) &&
-                (format.Supports(FormatFeatures.BurnSubtitles) || options.Subtitles != SubtitleMode.BurnIn)
-                ? options.Subtitles : defaults.Subtitles,
+            KeepAllAudioTracks = !removeAudio && format.Supports(FormatFeatures.MultiAudio) && options.KeepAllAudioTracks,
+            Subtitles = format.Supports(subtitleFeature) ? options.Subtitles : defaults.Subtitles,
             CropAspect = videoFilters ? options.CropAspect : null,
             FlipHorizontal = videoFilters && options.FlipHorizontal,
             FlipVertical = videoFilters && options.FlipVertical,
@@ -92,7 +95,8 @@ public sealed record SavedPreset(string Id, string Name, string FormatId, Conver
         if (!format.Supports(FormatFeatures.BurnSubtitles) && o.Subtitles == SubtitleMode.BurnIn) return "Burned subtitles are not supported by this format.";
         if (!format.Supports(FormatFeatures.VideoFilters) && (o.HasCrop || o.FlipHorizontal || o.FlipVertical || o.Deinterlace || o.Denoise || o.ToneMapToSdr)) return "Video filters are not supported by this format.";
         if (!format.Supports(FormatFeatures.Effects) && (o.Reverse || o.FadeInSeconds != 0 || o.FadeOutSeconds != 0)) return "Effects are not supported by this format.";
-        if (format.AudioCodec == "libopus" && o.SampleRate is not null && o.SampleRate is not (8000 or 12000 or 16000 or 24000 or 48000)) return "Opus does not support this sample rate.";
+        if (format.AudioCodec == "libopus" && o.SampleRate is { } rate && !ConversionOptions.IsOpusSampleRate(rate))
+            return $"Opus does not support {rate} Hz. Choose 48 kHz or Same as source.";
         return o.Validate(format);
     }
 }
@@ -136,7 +140,7 @@ public sealed class SavedPresetStore
     {
         ValidateName(list, preset.Name, null);
         if (list.Any(p => p.Id == preset.Id)) throw new InvalidOperationException("This preset already exists.");
-        list.Add(preset with { Name = preset.Name.Trim(), Options = SavedPreset.ReusableOptions(preset.Options) });
+        list.Add(PrepareForSave(preset));
     });
 
     public void Rename(string id, string name) => Change(list =>
@@ -150,10 +154,19 @@ public sealed class SavedPresetStore
     {
         var index = Find(list, id);
         var replacement = SavedPreset.FromHistory(list[index].Name, entry);
-        list[index] = replacement with { Id = id };
+        list[index] = PrepareForSave(replacement with { Id = id });
     });
 
     public void Remove(string id) => Change(list => list.RemoveAt(Find(list, id)));
+
+    private static SavedPreset PrepareForSave(SavedPreset preset)
+    {
+        var format = FormatCatalog.Find(preset.FormatId)
+            ?? throw new InvalidOperationException("This output format is no longer available.");
+        var reusable = preset with { Name = preset.Name.Trim(), Options = SavedPreset.ReusableOptions(preset.Options) };
+        if (reusable.UnsupportedOption(format) is { } issue) throw new InvalidOperationException(issue);
+        return reusable;
+    }
 
     private void Change(Action<List<SavedPreset>> change)
     {

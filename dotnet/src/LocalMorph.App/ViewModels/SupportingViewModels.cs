@@ -62,6 +62,8 @@ public sealed partial class PresetOption : ObservableObject
     public bool IsSaved { get; }
     public string Name => Preset.Name;
     public string Description { get; }
+    public string Hint => IsSaved ? $"{Description}\nRight-click or long-press to rename, replace, or remove." : Description;
+    public string ToolTip => $"{Name} · {FormatLabel}\n{Hint}";
     public string Icon => Preset.Icon;
     public string FormatLabel => FormatCatalog.Find(Preset.FormatId)?.DisplayName ?? "Unknown format";
 

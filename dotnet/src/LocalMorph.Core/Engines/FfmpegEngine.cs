@@ -728,7 +728,7 @@ public sealed class FfmpegEngine : IConversionEngine
         if (sampleRate is { } outputRate)
         {
             // Opus only supports a fixed set of rates; anything else is resampled to 48 kHz.
-            var effectiveRate = codec == "libopus" && outputRate is not (8000 or 12000 or 16000 or 24000 or 48000) ? 48000 : outputRate;
+            var effectiveRate = codec == "libopus" && !ConversionOptions.IsOpusSampleRate(outputRate) ? 48000 : outputRate;
             args.AddRange(["-ar", Num(effectiveRate)]);
         }
         if (options.Channels == ChannelMode.Mono) args.AddRange(["-ac", "1"]);
