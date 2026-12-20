@@ -4,7 +4,7 @@
 
 ## Platform
 
-Website for the Windows and Mac desktop apps
+Website for the Windows and Mac desktop apps, with an optional browser converter
 
 ## Users
 
@@ -20,7 +20,8 @@ requirements, and get the right desktop app from its official store.
 ## Positioning
 
 The Windows and Mac apps process files locally without uploading them to a conversion server.
-The website shows the apps and explains setup; it does not accept or convert files.
+The website highlights the desktop apps and explains setup. The web converter at `#/app`
+processes files in the browser or through an optional LocalMorph Bridge on the same device.
 
 ## Operating Context
 

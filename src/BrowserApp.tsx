@@ -47,7 +47,6 @@ import {
   UploadStep,
   WizardStepper,
 } from './components/converter';
-import converterStyles from './converter.css?inline';
 
 const APP_NAME = 'LocalMorph';
 const DOWNLOADS_ID = 'downloads';
@@ -56,7 +55,7 @@ const LAUNCH_VIDEO_URL = '/media/localmorph-windows-launch.mp4';
 const MAX_ACTIVITY_HISTORY_LENGTH = 160;
 const MAX_RAW_OUTPUT_ENTRIES = 80;
 
-type Page = 'landing' | 'app' | 'privacy' | 'terms' | 'docs';
+type Page = 'app' | 'privacy' | 'terms' | 'docs';
 type StatusMode = 'idle' | 'ready' | 'working' | 'success' | 'error' | 'canceled';
 type ActivityTone = 'info' | 'success' | 'error';
 type ActivityVariant = 'milestone' | 'raw';
@@ -122,41 +121,19 @@ function parsePositiveInteger(value: string) {
   return Math.max(1, Math.round(parsed));
 }
 
-function getPageFromHash(): Page {
-  if (window.location.hash === '#/app') return 'app';
-  if (window.location.hash === '#/privacy') return 'privacy';
-  if (window.location.hash === '#/terms') return 'terms';
-  if (window.location.hash === '#/docs') return 'docs';
-  return 'landing';
-}
-
-function hasStandaloneNavigatorFlag(nav: Navigator): nav is Navigator & { standalone?: boolean } {
-  return 'standalone' in nav;
-}
-
-function isStandaloneLaunch() {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: window-controls-overlay)').matches ||
-    (hasStandaloneNavigatorFlag(navigator) && navigator.standalone === true)
-  );
-}
-
-function getInitialPage(): Page {
-  if (!window.location.hash && isStandaloneLaunch()) {
-    window.location.hash = '#/app';
-    return 'app';
-  }
-
-  return getPageFromHash();
+export function browserPage(hash: string): Page | null {
+  if (hash === '#/app') return 'app';
+  if (hash === '#/app/privacy') return 'privacy';
+  if (hash === '#/app/terms') return 'terms';
+  if (hash === '#/app/docs') return 'docs';
+  return null;
 }
 
 function titleForPage(page: Page) {
   if (page === 'app') return `Convert a File Locally | ${APP_NAME}`;
   if (page === 'privacy') return `Privacy Policy | ${APP_NAME}`;
   if (page === 'terms') return `Terms of Use | ${APP_NAME}`;
-  if (page === 'docs') return `File Conversion Guide | ${APP_NAME}`;
-  return 'LocalMorph for Windows and Mac | Local File Converter';
+  return `File Conversion Guide | ${APP_NAME}`;
 }
 
 function descriptionForPage(page: Page) {
@@ -166,18 +143,12 @@ function descriptionForPage(page: Page) {
     return 'LocalMorph privacy policy. Learn how browser and optional bridge conversion keep selected files on your device.';
   if (page === 'terms')
     return 'LocalMorph terms of use. Review the conditions under which you may use this browser-based file converter.';
-  if (page === 'docs')
-    return 'LocalMorph documentation. Learn about supported file formats and how browser-native conversion works.';
-  return 'Convert video, audio, and images locally with LocalMorph for Windows and Mac. Batch files and trim clips in the desktop app, or use the browser converter.';
+  return 'LocalMorph documentation. Learn about supported file formats and how browser-native conversion works.';
 }
 
 function canonicalForPage(page: Page) {
-  const base = 'https://localmorph.com/';
-  if (page === 'app') return `${base}#/app`;
-  if (page === 'privacy') return `${base}#/privacy`;
-  if (page === 'terms') return `${base}#/terms`;
-  if (page === 'docs') return `${base}#/docs`;
-  return base;
+  const base = 'https://localmorph.com/#/app';
+  return page === 'app' ? base : `${base}/${page}`;
 }
 
 function setMetaTag(name: string, content: string, property = false) {
@@ -481,13 +452,13 @@ function HamburgerMenu() {
         <>
           <div className="hamburger-overlay" onClick={() => setOpen(false)} />
           <nav className="hamburger-dropdown">
-            <a href="#/docs" onClick={() => setOpen(false)}>
+            <a href="#/app/docs" onClick={() => setOpen(false)}>
               Documentation
             </a>
-            <a href="#/privacy" onClick={() => setOpen(false)}>
+            <a href="#/app/privacy" onClick={() => setOpen(false)}>
               Privacy
             </a>
-            <a href="#/terms" onClick={() => setOpen(false)}>
+            <a href="#/app/terms" onClick={() => setOpen(false)}>
               Terms
             </a>
           </nav>
@@ -506,12 +477,12 @@ function Footer() {
           <a href="#">Home</a>
           <a href="#/app">Converter</a>
           <a href={DOWNLOADS_LINK}>Desktop downloads</a>
-          <a href="#/docs">Documentation</a>
+          <a href="#/app/docs">Documentation</a>
         </div>
         <div className="footer-links">
           <span className="footer-heading">Legal</span>
-          <a href="#/privacy">Privacy Policy</a>
-          <a href="#/terms">Terms of Use</a>
+          <a href="#/app/privacy">Privacy Policy</a>
+          <a href="#/app/terms">Terms of Use</a>
         </div>
       </div>
       <div className="footer-meta">
@@ -1524,22 +1495,14 @@ function DocsPage() {
           same device for temporary FFmpeg processing.
         </p>
         <p>
-          See the <a href="#/privacy">Privacy Policy</a> for the full data handling disclosure.
+          See the <a href="#/app/privacy">Privacy Policy</a> for the full data handling disclosure.
         </p>
       </section>
     </LegalLayout>
   );
 }
 
-export default function App() {
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = converterStyles;
-    document.head.append(style);
-    return () => style.remove();
-  }, []);
-
-  const [page, setPage] = useState<Page>(() => getInitialPage());
+export default function BrowserApp({ page }: { page: Page | null }) {
   const [activeStep, setActiveStep] = useState<ConverterStep>('upload');
   const [file, setFile] = useState<File | null>(null);
   const [quality, setQuality] = useState(0.9);
@@ -1598,12 +1561,8 @@ export default function App() {
   const [wavBitDepth, setWavBitDepth] = useState<16 | 24 | 32>(16);
 
   useEffect(() => {
-    const onHashChange = () => setPage(getPageFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  useEffect(() => {
+    if (!page) return;
+    window.scrollTo(0, 0);
     document.title = titleForPage(page);
     const description = descriptionForPage(page);
     const canonical = canonicalForPage(page);
@@ -1620,8 +1579,8 @@ export default function App() {
   }, [page]);
 
   useEffect(() => {
-    setCapabilities(detectCapabilities());
-  }, []);
+    if (page === 'app' && !capabilities) setCapabilities(detectCapabilities());
+  }, [page, capabilities]);
 
   useEffect(() => {
     setTargetMime((currentTarget) => {
@@ -2028,22 +1987,6 @@ export default function App() {
     }
   }
 
-  function navigate(next: Page) {
-    if (next === 'app') {
-      window.location.hash = '#/app';
-    } else if (next === 'privacy') {
-      window.location.hash = '#/privacy';
-    } else if (next === 'terms') {
-      window.location.hash = '#/terms';
-    } else if (next === 'docs') {
-      window.location.hash = '#/docs';
-    } else {
-      window.location.hash = '';
-    }
-
-    setPage(next);
-  }
-
   function handleProgress(activity: ConversionActivity, tone: ActivityTone = 'info') {
     const normalizedProgress = clampProgress(activity.progress);
     const detail = activity.detail?.trim() || '';
@@ -2323,14 +2266,7 @@ export default function App() {
     }
   }
 
-  if (page === 'landing') {
-    return (
-      <>
-        <UpdateNotification />
-        <LandingPage onOpenApp={() => navigate('app')} />
-      </>
-    );
-  }
+  if (!page) return null;
 
   if (page === 'privacy') {
     return (

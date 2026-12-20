@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
@@ -10,6 +10,14 @@ const iconSvg = readFileSync(join(publicDir, 'icon.svg'));
 const ogSvg = readFileSync(join(publicDir, 'og-image.svg'));
 
 async function generate() {
+  // PWA 512x512
+  await sharp(iconSvg).resize(512, 512).png().toFile(join(publicDir, 'pwa-512x512.png'));
+  console.log('✓ pwa-512x512.png');
+
+  // PWA 192x192
+  await sharp(iconSvg).resize(192, 192).png().toFile(join(publicDir, 'pwa-192x192.png'));
+  console.log('✓ pwa-192x192.png');
+
   // Apple touch icon 180x180
   await sharp(iconSvg).resize(180, 180).png().toFile(join(publicDir, 'apple-touch-icon.png'));
   console.log('✓ apple-touch-icon.png');

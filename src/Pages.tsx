@@ -31,7 +31,7 @@ export function Guide() {
       <p>Open <strong>History</strong> to find completed files. Removing an entry leaves the files on disk.</p>
       <p>
         You can also use the <a href="#/app">browser converter</a> without installing the desktop app.
-        For additional formats, pair it with the optional LocalMorph Bridge on this computer.
+        For additional formats, <a href="#/app/docs">set up the optional LocalMorph Bridge</a> on this computer.
       </p>
 
       <h2>Why is a format unavailable?</h2>

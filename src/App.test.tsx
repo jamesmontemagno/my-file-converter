@@ -42,6 +42,24 @@ describe('LocalMorph website', () => {
 
     expect(html).toContain('Choose a file');
     expect(html).toContain('LocalMorph Bridge');
+    expect(html).toContain('href="#/app/docs">Documentation</a>');
+  });
+
+  it('opens the converter on a standalone launch without a hash', () => {
+    vi.stubGlobal('window', { location: { hash: '' } });
+    vi.stubGlobal('navigator', { standalone: true });
+    expect(renderToStaticMarkup(<App />)).toContain('Choose a file');
+  });
+
+  it.each([
+    ['#/app/docs', 'Documentation', 'Install Local FFmpeg Bridge'],
+    ['#/app/privacy', 'Privacy Policy', 'authenticated loopback process'],
+    ['#/app/terms', 'Terms of Use', 'browser-based file conversion tool'],
+  ])('links back to the converter from %s', (hash, heading, content) => {
+    const html = renderSite(hash);
+    expect(html).toContain(`<h1>${heading}</h1>`);
+    expect(html).toContain(content);
+    expect(html).toContain('href="#/app">Open converter</a>');
   });
 
   it.each([

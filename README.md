@@ -13,7 +13,9 @@ FFmpeg and FFprobe; on Windows, install them separately using the app's Tools pa
 
 [localmorph.com](https://localmorph.com) hosts the desktop downloads, app previews,
 [setup guide](https://localmorph.com/#/docs), [privacy policy](https://localmorph.com/#/privacy),
-and [terms](https://localmorph.com/#/terms). Conversion happens in the desktop apps, not on the site.
+and [terms](https://localmorph.com/#/terms). The [web converter](https://localmorph.com/#/app)
+also works locally in your browser, with an [optional Bridge](https://localmorph.com/#/app/docs)
+for additional FFmpeg formats on the same device.
 The React, TypeScript, and Vite site builds to static files for GitHub Pages.
 
 ### Local development
@@ -256,5 +258,7 @@ DNS should point the domain at GitHub Pages:
 1. Check both Store links and platform requirements at `#downloads` on desktop and mobile.
 2. Switch between the Windows and Mac previews, then check video playback, captions, and transcript.
 3. Open `#/docs`, `#/privacy`, and `#/terms` directly and navigate back to the downloads.
-4. Check that an old `#/app` bookmark shows the desktop site. Keep `public/sw.js` at its original
-   URL so existing installations can unregister their old worker and clear its cached site.
+4. Open `#/app`, select a file, and edit the output name. Follow **View bridge setup** to
+   `#/app/docs`, then **Open converter**. Confirm the file and settings are still selected.
+5. Convert the file, visit the desktop downloads, and return to the converter. Verify that the
+   result is still downloadable. Check that the installed PWA launches the converter.

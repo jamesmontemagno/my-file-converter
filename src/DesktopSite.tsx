@@ -200,16 +200,9 @@ const pages: Record<string, typeof home> = {
   },
 };
 
-export default function App() {
-  const [hash, setHash] = useState(window.location.hash);
+export default function DesktopSite({ hash }: { hash: string }) {
   const page = pages[hash] ?? home;
   const { title, description, Page } = page;
-
-  useEffect(() => {
-    const onHashChange = () => setHash(window.location.hash);
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
 
   useEffect(() => {
     const canonical = `https://localmorph.com/${page === home ? '' : hash}`;
