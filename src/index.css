@@ -271,7 +271,7 @@ video { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 0.8rem; 
 }
 
 @media (max-width: 28rem) {
-  header nav a:nth-child(2) { display: none; }
+  header nav a[href="#/docs"] { display: none; }
   .action { padding-inline: 0.65rem; }
   .stores { gap: 0.5rem; }
   .store-link { font-size: clamp(0.8rem, 3.6vw, 1rem); padding: 0.7rem 0.6rem; gap: 0.4rem; text-align: left; }

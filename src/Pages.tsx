@@ -29,6 +29,10 @@ export function Guide() {
         <li>Choose <strong>Convert</strong> and where to save the results. Follow progress in the queue.</li>
       </ol>
       <p>Open <strong>History</strong> to find completed files. Removing an entry leaves the files on disk.</p>
+      <p>
+        You can also use the <a href="#/app">browser converter</a> without installing the desktop app.
+        For additional formats, pair it with the optional LocalMorph Bridge on this computer.
+      </p>
 
       <h2>Why is a format unavailable?</h2>
       <p>
@@ -79,9 +83,11 @@ export function Privacy() {
 
       <h2>Website hosting</h2>
       <p>
-        This site does not accept files for conversion or use advertising cookies. GitHub Pages
-        may collect technical logs such as IP addresses, user agents, request times, and referrers
-        when delivering the site. These are governed by{' '}
+        Browser conversions run locally in your browser. If you connect LocalMorph Bridge, files
+        are sent only to that loopback service on your computer. The site does not upload files to
+        a managed conversion server or use advertising cookies. GitHub Pages may collect technical
+        logs such as IP addresses, user agents, request times, and referrers when delivering the
+        site. These are governed by{' '}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           GitHub&apos;s privacy statement
         </a>.
@@ -95,8 +101,9 @@ export function Terms() {
     <article className="reading">
       <h1>Terms of Use</h1>
       <p>
-        These terms cover the LocalMorph website and desktop apps for Windows and Mac.
-        Store terms and third-party licenses also apply where relevant.
+        These terms cover the LocalMorph website, browser converter, optional LocalMorph Bridge,
+        and desktop apps for Windows and Mac. Store terms and third-party licenses also apply
+        where relevant.
       </p>
 
       <h2>Your content and permissions</h2>

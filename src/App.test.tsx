@@ -25,7 +25,7 @@ describe('LocalMorph website', () => {
     expect(index).not.toMatch(/#\/app|webmanifest|browser|bridge/i);
   });
 
-  it.each(['', '#downloads', '#/app'])('shows both stores and setup details at %j', hash => {
+  it.each(['', '#downloads'])('shows both stores and setup details at %j', hash => {
     const html = renderSite(hash);
     for (const app of Object.values(desktopDownloads)) {
       expect(html).toContain(`href="${app.url}"`);
@@ -34,7 +34,14 @@ describe('LocalMorph website', () => {
     expect(html).toContain('Install FFmpeg and FFprobe separately');
     expect(html).toContain('FFmpeg and FFprobe are included');
     expect(html).toContain('id="downloads"');
-    expect(html).not.toMatch(/type="file"|#\/app|web converter|bridge/i);
+    expect(html).toContain('href="#/app">Web converter</a>');
+  });
+
+  it('keeps the browser converter and Bridge available at #/app', () => {
+    const html = renderSite('#/app');
+
+    expect(html).toContain('Choose a file');
+    expect(html).toContain('LocalMorph Bridge');
   });
 
   it.each([
@@ -56,6 +63,5 @@ describe('LocalMorph website', () => {
     expect(html).toContain(`<h1>${heading}</h1>`);
     expect(html).toContain(content);
     expect(html).toContain('href="#downloads"');
-    expect(html).not.toMatch(/#\/app|browser|bridge/i);
   });
 });
